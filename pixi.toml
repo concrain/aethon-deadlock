@@ -1,0 +1,29 @@
+[workspace]
+name = "aethon-deadlock"
+channels = ["conda-forge"]
+platforms = ["osx-arm64", "linux-aarch64", "linux-64", "osx-64"]
+
+[dependencies]
+python = "3.13.*"
+
+[pypi-dependencies]
+aethon-deadlock = { path = ".", editable = true }
+redis = "==5.2.1"
+
+[feature.dev.pypi-dependencies]
+pytest = "==9.0.3"
+pytest-asyncio = "==1.3.0"
+pytest-cov = "==7.1.0"
+pytest-timeout = ">=2.0"
+ruff = "==0.15.12"
+pyright = "==1.1.409"
+fakeredis = {version = ">=2.21", extras = ["lua"]}
+
+[environments]
+dev = { features = ["dev"], solve-group = "default" }
+
+[feature.dev.tasks]
+test = "pytest tests/ -v --cov=aethon_deadlock --cov-report=term-missing --cov-fail-under=95"
+lint = "ruff check src/ tests/"
+lint-fix = "ruff check --fix src/ tests/"
+typecheck = "pyright src"

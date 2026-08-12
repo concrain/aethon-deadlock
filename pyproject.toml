@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=70", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aethon-deadlock"
+version = "0.1.0"
+description = "Deadlock prevention and detection primitives — one per Coffman condition"
+requires-python = "==3.13.*"
+dependencies = [
+    "redis>=5.0,<8",
+]
+
+[project.optional-dependencies]
+otel = ["opentelemetry-api>=1.20"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = false
+
+[tool.setuptools.package-data]
+"aethon_deadlock" = ["py.typed", "lua/*.lua"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

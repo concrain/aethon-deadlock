@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to aethon-deadlock will be documented in this file.
+
+## [0.1.0] - 2026-08-12
+
+### Added
+
+- LeaseManager + AsyncLeaseManager: TTL-bounded leases via atomic Lua scripts (SETNX + PEXPIRE)
+- ResourceGraph + AsyncResourceGraph: wait-for-graph with atomic DFS cycle detection in Lua
+- ResourceOrder: Dijkstra total ordering for circular wait prevention
+- ScopedGate: DAG transitive closure for scope-based resource gating
+- DeadlockDetector + AsyncDeadlockDetector: composite with re-check-on-denial TOCTOU fix
+- Strategy enum: ABORT (raises DeadlockDetected) and TIMEOUT (returns LeaseDenied)
+- acquiring() context manager: auto-cleans dangling wait edges on exit
+- Scope-tagged Redis keys with hash tags for Cluster slot co-location
+- 6 atomic Lua scripts: acquire, release, renew, record_hold, release_hold, add_wait_cycle
+- Shell wrappers: deadlock-acquire.sh, deadlock-release.sh (brain/scripts/)
+- Chassis re-exports via aethon-chassis v1.3.0
+- 88 tests, 98.29% coverage

@@ -1,0 +1,104 @@
+---
+module: infra/sidecar/deadlock
+type: library
+owner: god-node
+depends: []
+consumers: [infra/sidecar/chassis]
+last-verified: 2026-08-12T12:00:00Z
+---
+
+# aethon-deadlock
+
+Deadlock prevention and detection primitives -- one per Coffman condition.
+
+## What breaks without this?
+
+Without this package, any system that coordinates multiple actors over shared Redis-backed resources has no structural defense against deadlock. Actors can hold leases indefinitely (no preemption), acquire resources in arbitrary order (circular wait), and never discover that they are stuck. The drift-check gate (ADR-093) was the first consumer -- it needed lease-based mutual exclusion with cycle detection to prevent hook deadlocks during multi-repo changes.
+
+## Install
+
+```toml
+# pixi.toml
+[pypi-dependencies]
+aethon-deadlock = { path = "../deadlock", editable = true }
+```
+
+Or via chassis:
+
+```python
+from aethon_chassis import DeadlockDetector, Strategy
+```
+
+## Usage
+
+```python
+import redis
+from aethon_deadlock import DeadlockDetector, Strategy, DeadlockDetected
+
+client = redis.Redis()
+detector = DeadlockDetector(client, scope="my-workflow", strategy=Strategy.ABORT)
+
+# Acquire with automatic cycle detection
+result = detector.acquire("resource-a", "actor-1", ttl_seconds=30)
+
+# Context manager auto-cleans wait edges on exit
+with detector.acquiring("resource-b", "actor-1", ttl_seconds=30) as result:
+    if isinstance(result, LeaseAcquired):
+        do_work()
+
+# Release cleans lease + hold records + wait edges
+detector.release("resource-a", "actor-1")
+```
+
+## How it works
+
+```mermaid
+graph TD
+    SVC["Service / Hook / Workflow"]
+    SVC -->|"acquire / release"| DET["DeadlockDetector<br/>(composite)"]
+
+    DET --> LM["LeaseManager<br/>SETNX + TTL via Lua"]
+    DET --> RG["ResourceGraph<br/>Wait-for-graph + DFS via Lua"]
+
+    subgraph primitives["Standalone primitives"]
+        RO["ResourceOrder<br/>Dijkstra ordering<br/>(prevents circular wait)"]
+        SG["ScopedGate<br/>DAG transitive closure<br/>(scope utility)"]
+    end
+
+    subgraph lua["Lua scripts (atomic in Redis)"]
+        ACQ["acquire.lua<br/>SETNX + PEXPIRE"]
+        REL["release.lua<br/>owner-guarded DEL"]
+        REN["renew.lua<br/>owner-guarded EXPIRE"]
+        AWC["add_wait_cycle.lua<br/>edge + DFS + liveness"]
+        RH["record_hold.lua<br/>HSET holder mapping"]
+        RLH["release_hold.lua<br/>HDEL + edge cleanup"]
+    end
+
+    LM --> ACQ
+    LM --> REL
+    LM --> REN
+    LM --> RH
+    RG --> AWC
+    RG --> RLH
+```
+
+## Coffman condition mapping
+
+| Condition | Primitive | Mechanism |
+|-----------|-----------|-----------|
+| No preemption | `LeaseManager` | TTL-based leases auto-expire; owner-guarded release |
+| Circular wait (detection) | `ResourceGraph` | Wait-for-graph with atomic DFS in Lua |
+| Circular wait (prevention) | `ResourceOrder` | Dijkstra total ordering on resources |
+| Mutual exclusion | `LeaseManager` | SETNX provides atomic mutual exclusion |
+
+## Key design decisions
+
+- **Lua SSOT**: All Redis mutations are atomic Lua scripts in `src/aethon_deadlock/lua/`. Python loads them via `importlib.resources`.
+- **Scope-tagged keys**: All keys use `{scope}` hash tag for Redis Cluster slot co-location.
+- **Re-check-on-denial**: After `LeaseDenied`, `DeadlockDetector.acquire()` adds a wait edge and runs DFS -- catches TOCTOU races.
+- **Strategy enum**: `ABORT` raises `DeadlockDetected` on cycle; `TIMEOUT` returns `LeaseDenied` (caller decides).
+- **Sync + Async**: Every class has both sync and async variants.
+
+## References
+
+- ADR-093: Scoped drift-check gate (first consumer)
