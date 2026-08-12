@@ -4,7 +4,7 @@ type: library
 owner: god-node
 depends: []
 consumers: [infra/sidecar/chassis]
-last-verified: 2026-08-12T12:00:00Z
+last-verified: 2026-08-12T11:15:00Z
 ---
 
 # aethon-deadlock
