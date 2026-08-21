@@ -4,6 +4,7 @@ type: library
 owner: god-node
 depends: []
 consumers: [infra/sidecar/chassis]
+related: [brain:rule:test-coverage-gates, brain:arch:distributed-patterns]
 last-verified: 2026-08-12T11:15:00Z
 ---
 
