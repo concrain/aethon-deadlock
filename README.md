@@ -2,10 +2,10 @@
 module: infra/sidecar/deadlock
 type: library
 owner: god-node
-depends: []
+depends: [infra/sidecar/heartbeat]
 consumers: [infra/sidecar/chassis]
 related: [brain:rule:test-coverage-gates, brain:arch:distributed-patterns]
-last-verified: 2026-08-12T11:15:00Z
+last-verified: 2026-08-21T20:00:00Z
 ---
 
 # aethon-deadlock
@@ -51,6 +51,31 @@ with detector.acquiring("resource-b", "actor-1", ttl_seconds=30) as result:
 detector.release("resource-a", "actor-1")
 ```
 
+## Lease Reconciler (orphan cleanup)
+
+```python
+import redis
+from aethon_deadlock.reconciler import LeaseScanner, WorkflowLeaseReconciler
+from aethon_deadlock import LeaseManager
+
+client = redis.Redis.from_url(os.environ["GITLAB_REDIS_URL"])
+scanner = LeaseScanner(client)
+lease_mgr = LeaseManager(client, "wf:plan")
+
+reconciler = WorkflowLeaseReconciler(
+    scanner=scanner,
+    lease_manager=lease_mgr,
+    client=client,
+    scope="wf:plan",
+    liveness_pattern="wf:plan:{owner}:_meta",
+)
+result = reconciler.run_once_sync()
+```
+
+CLI: `pixi run -e dev python -m aethon_deadlock --check --scope wf:plan`
+
+Shell bridge: `brain/scripts/lease-scan.sh --check --scope wf:plan`
+
 ## How it works
 
 ```mermaid
@@ -60,6 +85,13 @@ graph TD
 
     DET --> LM["LeaseManager<br/>SETNX + TTL via Lua"]
     DET --> RG["ResourceGraph<br/>Wait-for-graph + DFS via Lua"]
+
+    subgraph reconciler["Lease orphan cleanup"]
+        REC["WorkflowLeaseReconciler<br/>HeartbeatLoop subclass"]
+        LS["LeaseScanner<br/>SCAN + GET owner"]
+        REC --> LS
+        REC --> LM
+    end
 
     subgraph primitives["Standalone primitives"]
         RO["ResourceOrder<br/>Dijkstra ordering<br/>(prevents circular wait)"]

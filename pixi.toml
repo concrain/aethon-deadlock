@@ -8,6 +8,7 @@ python = "3.13.*"
 
 [pypi-dependencies]
 aethon-deadlock = { path = ".", editable = true }
+aethon-heartbeat = { path = "../heartbeat", editable = true }
 redis = "==5.2.1"
 
 [feature.dev.pypi-dependencies]
