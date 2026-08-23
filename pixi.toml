@@ -24,7 +24,7 @@ fakeredis = {version = ">=2.21", extras = ["lua"]}
 dev = { features = ["dev"], solve-group = "default" }
 
 [feature.dev.tasks]
-test = "pytest tests/ -v --cov=aethon_deadlock --cov-report=term-missing --cov-fail-under=95"
+test = "pytest tests/ -v --cov=aethon_deadlock --cov-report=term-missing --cov-report=json --cov-fail-under=95"
 lint = "ruff check src/ tests/"
 lint-fix = "ruff check --fix src/ tests/"
 typecheck = "pyright src"
