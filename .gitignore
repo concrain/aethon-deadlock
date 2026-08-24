@@ -9,3 +9,4 @@ build/
 graphify-out/
 .ruff_cache/
 .mypy_cache/
+coverage.json
