@@ -5,7 +5,7 @@ owner: god-node
 depends: [infra/sidecar/heartbeat]
 consumers: [infra/sidecar/chassis]
 related: [brain:rule:test-coverage-gates, brain:arch:distributed-patterns]
-last-verified: 2026-08-21T20:00:00Z
+last-verified: 2026-08-24T06:25:19Z
 ---
 
 # aethon-deadlock
