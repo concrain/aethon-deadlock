@@ -32,6 +32,13 @@ def main(argv: list[str] | None = None) -> int:
         items = scanner.scan(args.scope)
         if not items:
             return 0
+        if args.liveness_pattern == "none":
+            for item in items:
+                print(
+                    f"LEASE scope={item['scope']} resource={item['resource']} "
+                    f"owner={item['owner']} ttl={item['ttl']}"
+                )
+            return 0
         for item in items:
             liveness_key = args.liveness_pattern.format(owner=item["owner"])
             alive = bool(client.exists(liveness_key))
