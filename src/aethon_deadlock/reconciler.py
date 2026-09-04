@@ -25,6 +25,8 @@ class LeaseScanner:
         items: list[dict[str, Any]] = []
         for key in self._client.scan_iter(match=pattern):
             key_str = key.decode() if isinstance(key, bytes) else key
+            if key_str.endswith(":fence"):
+                continue
             resource = key_str[len(prefix):]
             owner_raw = self._client.get(key)
             if owner_raw is None:

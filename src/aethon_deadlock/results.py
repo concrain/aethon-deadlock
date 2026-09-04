@@ -11,6 +11,7 @@ class LeaseAcquired:
     owner: str
     ttl_seconds: int
     acquired_at: str
+    fence_token: int = 0
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,14 @@ class DetectionResult:
     cycle: tuple[str, ...] | None
     leases_checked: int
     expired_leases_cleaned: int
+
+
+@dataclass(frozen=True)
+class LeaseTimeout:
+    resource_id: str
+    owner: str
+    waited_seconds: float
+    last_holder: str
 
 
 LeaseResult = LeaseAcquired | LeaseRenewed | LeaseReleased | LeaseDenied

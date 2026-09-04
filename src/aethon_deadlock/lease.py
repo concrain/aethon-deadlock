@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from datetime import datetime, timezone
 from typing import Any, cast
 
@@ -9,7 +10,7 @@ import redis
 import redis.asyncio as aioredis
 
 from ._lua import load_script
-from .exceptions import LeaseExpired, LeaseNotHeld
+from .exceptions import AcquireTimeout, LeaseExpired, LeaseNotHeld
 from .results import LeaseAcquired, LeaseDenied, LeaseReleased, LeaseRenewed, LeaseResult
 
 _ACQUIRE_LUA = load_script("acquire")
@@ -50,6 +51,7 @@ class LeaseManager:
         ))
         status = int(result[0])
         if status == 1:
+            fence_token = int(result[3]) if len(result) > 3 else 0
             lk = _lease_key(self._scope, resource_id)
             self._client.evalsha(
                 self._record_hold_sha, 1,
@@ -61,12 +63,34 @@ class LeaseManager:
                 owner=owner,
                 ttl_seconds=ttl_seconds,
                 acquired_at=datetime.now(timezone.utc).isoformat(),
+                fence_token=fence_token,
             )
         return LeaseDenied(
             resource_id=resource_id,
             current_owner=result[1].decode() if isinstance(result[1], bytes) else str(result[1]),
             ttl_remaining=int(result[2]),
         )
+
+    def acquire_blocking(
+        self,
+        resource_id: str,
+        owner: str,
+        ttl_seconds: int,
+        timeout_seconds: float = 30.0,
+        poll_interval: float = 0.5,
+    ) -> LeaseAcquired:
+        """Poll until lease acquired or timeout. Returns LeaseAcquired with fence_token."""
+        deadline = time.monotonic() + timeout_seconds
+        last_holder = ""
+        while True:
+            result = self.acquire(resource_id, owner, ttl_seconds)
+            if isinstance(result, LeaseAcquired):
+                return result
+            if isinstance(result, LeaseDenied):
+                last_holder = result.current_owner
+            if time.monotonic() >= deadline:
+                raise AcquireTimeout(resource_id, owner, timeout_seconds)
+            time.sleep(poll_interval)
 
     def release(self, resource_id: str, owner: str) -> LeaseResult:
         key = _lease_key(self._scope, resource_id)
@@ -127,6 +151,7 @@ class AsyncLeaseManager:
         result = cast(list[Any], raw)
         status = int(result[0])
         if status == 1:
+            fence_token = int(result[3]) if len(result) > 3 else 0
             lk = _lease_key(self._scope, resource_id)
             await self._client.evalsha(  # type: ignore[misc]
                 self._record_hold_sha, 1,
@@ -138,12 +163,35 @@ class AsyncLeaseManager:
                 owner=owner,
                 ttl_seconds=ttl_seconds,
                 acquired_at=datetime.now(timezone.utc).isoformat(),
+                fence_token=fence_token,
             )
         return LeaseDenied(
             resource_id=resource_id,
             current_owner=result[1].decode() if isinstance(result[1], bytes) else str(result[1]),
             ttl_remaining=int(result[2]),
         )
+
+    async def acquire_blocking(
+        self,
+        resource_id: str,
+        owner: str,
+        ttl_seconds: int,
+        timeout_seconds: float = 30.0,
+        poll_interval: float = 0.5,
+    ) -> LeaseAcquired:
+        """Poll until lease acquired or timeout. Returns LeaseAcquired with fence_token."""
+        import asyncio
+        deadline = time.monotonic() + timeout_seconds
+        last_holder = ""
+        while True:
+            result = await self.acquire(resource_id, owner, ttl_seconds)
+            if isinstance(result, LeaseAcquired):
+                return result
+            if isinstance(result, LeaseDenied):
+                last_holder = result.current_owner
+            if time.monotonic() >= deadline:
+                raise AcquireTimeout(resource_id, owner, timeout_seconds)
+            await asyncio.sleep(poll_interval)
 
     async def release(self, resource_id: str, owner: str) -> LeaseResult:
         await self._ensure_scripts()

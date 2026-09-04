@@ -2,13 +2,16 @@
 
 from .exceptions import (
     AcquisitionOrderViolation,
+    AcquireTimeout,
     DeadlockDetected,
     DeadlockError,
     LeaseError,
     LeaseExpired,
     LeaseNotHeld,
+    StaleFenceError,
 )
 from .detector import AsyncDeadlockDetector, DeadlockDetector, Strategy
+from .fenced_writer import AsyncFencedWriter, FencedWriter
 from .lease import AsyncLeaseManager, LeaseManager
 from .resource_graph import AsyncResourceGraph, ResourceGraph
 from .resource_order import ResourceOrder
@@ -21,6 +24,7 @@ from .results import (
     LeaseReleased,
     LeaseRenewed,
     LeaseResult,
+    LeaseTimeout,
     NoCycle,
 )
 from .scoped_gate import ScopedGate
@@ -29,7 +33,9 @@ __version__ = "0.1.0"
 
 __all__ = [
     "AcquisitionOrderViolation",
+    "AcquireTimeout",
     "AsyncDeadlockDetector",
+    "AsyncFencedWriter",
     "AsyncLeaseManager",
     "AsyncResourceGraph",
     "CycleCheckResult",
@@ -38,6 +44,7 @@ __all__ = [
     "DeadlockDetector",
     "DeadlockError",
     "DetectionResult",
+    "FencedWriter",
     "LeaseAcquired",
     "LeaseDenied",
     "LeaseError",
@@ -47,10 +54,12 @@ __all__ = [
     "LeaseReleased",
     "LeaseRenewed",
     "LeaseResult",
+    "LeaseTimeout",
     "NoCycle",
     "ResourceGraph",
     "ResourceOrder",
     "ScopedGate",
+    "StaleFenceError",
     "Strategy",
     "__version__",
 ]

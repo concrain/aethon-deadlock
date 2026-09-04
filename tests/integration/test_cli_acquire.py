@@ -1,0 +1,51 @@
+"""Integration tests for CLI acquire subcommand."""
+
+import os
+from unittest.mock import patch
+
+from aethon_deadlock.__main__ import main
+
+
+class TestCliAcquire:
+    def test_acquire_immediate(self, fake_redis_server):
+        host, port = fake_redis_server.server_address
+        url = f"redis://{host}:{port}/0"
+        with patch.dict(os.environ, {"GITLAB_REDIS_URL": url}):
+            rc = main(["acquire", "test-cli", "res1", "owner1", "30"])
+        assert rc == 0
+
+    def test_acquire_blocking_immediate(self, fake_redis_server):
+        host, port = fake_redis_server.server_address
+        url = f"redis://{host}:{port}/0"
+        with patch.dict(os.environ, {"GITLAB_REDIS_URL": url}):
+            rc = main(["acquire", "test-cli", "res1", "owner1", "30", "--blocking", "--timeout", "5"])
+        assert rc == 0
+
+    def test_acquire_blocking_timeout(self, fake_redis_server, redis_client):
+        host, port = fake_redis_server.server_address
+        url = f"redis://{host}:{port}/0"
+        from aethon_deadlock.lease import LeaseManager
+        mgr = LeaseManager(redis_client, "test-cli")
+        mgr.acquire("res2", "holder", 300)
+
+        with patch.dict(os.environ, {"GITLAB_REDIS_URL": url}):
+            rc = main(["acquire", "test-cli", "res2", "waiter", "30", "--blocking", "--timeout", "1", "--poll-interval", "0.2"])
+        assert rc == 5
+
+    def test_acquire_denied_no_blocking(self, fake_redis_server, redis_client):
+        host, port = fake_redis_server.server_address
+        url = f"redis://{host}:{port}/0"
+        from aethon_deadlock.lease import LeaseManager
+        mgr = LeaseManager(redis_client, "test-cli")
+        mgr.acquire("res3", "holder", 300)
+
+        with patch.dict(os.environ, {"GITLAB_REDIS_URL": url}):
+            rc = main(["acquire", "test-cli", "res3", "waiter", "30"])
+        assert rc == 2
+
+    def test_backward_compat_scan_no_subcommand(self, fake_redis_server):
+        host, port = fake_redis_server.server_address
+        url = f"redis://{host}:{port}/0"
+        with patch.dict(os.environ, {"GITLAB_REDIS_URL": url}):
+            rc = main(["--check", "--scope", "test-cli"])
+        assert rc == 0
