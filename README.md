@@ -153,3 +153,4 @@ Re-entrant acquire (ADR-104): when the same owner re-acquires a lease it already
 
 - ADR-093: Scoped drift-check gate (first consumer)
 - ADR-104: Re-entrant lease acquisition
+- Drift-check Leg BE: enforces lifecycle invariants (re-entrant acquire, self-loop guard, try/finally pairing)
