@@ -45,6 +45,14 @@ class TestAsyncAcquire:
         assert isinstance(result, LeaseDenied)
         assert result.current_owner == "actor-1"
 
+    async def test_acquire_same_owner_reentrant(self, async_redis):
+        mgr = AsyncLeaseManager(async_redis, scope="test")
+        await mgr.acquire("r1", "actor-1", ttl_seconds=30)
+        result = await mgr.acquire("r1", "actor-1", ttl_seconds=60)
+        assert isinstance(result, LeaseAcquired)
+        assert result.owner == "actor-1"
+        assert result.ttl_seconds == 60
+
 
 @pytest.mark.asyncio
 class TestAsyncRelease:

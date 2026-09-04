@@ -15,6 +15,11 @@ local waiter = ARGV[1]
 local holder = ARGV[2]
 local resource = ARGV[3]
 
+-- Self-loop guard: same actor waiting on itself is stale, not a cycle
+if waiter == holder then
+    return {-1}
+end
+
 -- Validate holder's lease is still live
 local lease_key = redis.call('HGET', holds_key, holder .. ':' .. resource)
 if lease_key == false then

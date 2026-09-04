@@ -99,7 +99,7 @@ graph TD
     end
 
     subgraph lua["Lua scripts (atomic in Redis)"]
-        ACQ["acquire.lua<br/>SETNX + PEXPIRE"]
+        ACQ["acquire.lua<br/>SETNX + re-entrant"]
         REL["release.lua<br/>owner-guarded DEL"]
         REN["renew.lua<br/>owner-guarded EXPIRE"]
         AWC["add_wait_cycle.lua<br/>edge + DFS + liveness"]
@@ -115,6 +115,22 @@ graph TD
     RG --> RLH
 ```
 
+## Lease lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Free
+    Free --> Held : acquire(owner, ttl)
+    Held --> Held : acquire(same owner) — re-entrant refresh
+    Held --> Held : renew(owner, ttl)
+    Held --> Free : release(owner)
+    Held --> Free : TTL expires
+    Held --> Denied : acquire(different owner)
+    Denied --> [*]
+```
+
+Re-entrant acquire (ADR-104): when the same owner re-acquires a lease it already holds, `acquire.lua` refreshes the TTL and returns ACQUIRED. This follows the standard Redis distributed lock pattern (`SET NX` with owner comparison) and prevents false self-deadlocks when deterministic-ID workflows retry after session death.
+
 ## Coffman condition mapping
 
 | Condition | Primitive | Mechanism |
@@ -128,6 +144,7 @@ graph TD
 
 - **Lua SSOT**: All Redis mutations are atomic Lua scripts in `src/aethon_deadlock/lua/`. Python loads them via `importlib.resources`.
 - **Scope-tagged keys**: All keys use `{scope}` hash tag for Redis Cluster slot co-location.
+- **Re-entrant acquire**: Same owner re-acquiring refreshes TTL and returns ACQUIRED (ADR-104). Prevents false self-deadlocks with deterministic workflow IDs. Belt-and-suspenders: `add_wait_cycle.lua` guards against self-loop edges.
 - **Re-check-on-denial**: After `LeaseDenied`, `DeadlockDetector.acquire()` adds a wait edge and runs DFS -- catches TOCTOU races.
 - **Strategy enum**: `ABORT` raises `DeadlockDetected` on cycle; `TIMEOUT` returns `LeaseDenied` (caller decides).
 - **Sync + Async**: Every class has both sync and async variants.
@@ -135,3 +152,4 @@ graph TD
 ## References
 
 - ADR-093: Scoped drift-check gate (first consumer)
+- ADR-104: Re-entrant lease acquisition

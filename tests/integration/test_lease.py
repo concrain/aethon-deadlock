@@ -24,11 +24,13 @@ class TestAcquire:
         assert result.current_owner == "actor-1"
         assert result.ttl_remaining > 0
 
-    def test_acquire_same_owner_denied(self, redis_client):
+    def test_acquire_same_owner_reentrant(self, redis_client):
         mgr = LeaseManager(redis_client, scope="test")
         mgr.acquire("r1", "actor-1", ttl_seconds=30)
-        result = mgr.acquire("r1", "actor-1", ttl_seconds=30)
-        assert isinstance(result, LeaseDenied)
+        result = mgr.acquire("r1", "actor-1", ttl_seconds=60)
+        assert isinstance(result, LeaseAcquired)
+        assert result.owner == "actor-1"
+        assert result.ttl_seconds == 60
 
     def test_acquire_records_hold(self, redis_client):
         mgr = LeaseManager(redis_client, scope="test")
