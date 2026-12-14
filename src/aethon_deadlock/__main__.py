@@ -1,4 +1,4 @@
-"""CLI entry point: python -m aethon_deadlock [scan|acquire] [options]."""
+"""CLI entry point: aethon-deadlock [scan|acquire|release] [options]."""
 
 from __future__ import annotations
 
@@ -8,10 +8,11 @@ import sys
 
 import redis
 
-from .exceptions import AcquireTimeout
+from .exceptions import AcquireTimeout, LeaseNotHeld
 from .lease import LeaseManager
 from .reconciler import LeaseScanner, WorkflowLeaseReconciler
-from .results import LeaseAcquired
+from .resource_graph import ResourceGraph
+from .results import CycleFound, LeaseAcquired
 
 
 def _cmd_scan(args: argparse.Namespace) -> int:
@@ -82,11 +83,27 @@ def _cmd_acquire(args: argparse.Namespace) -> int:
         print(f"ACQUIRED:{result.fence_token}")
         return 0
 
+    cycle = ResourceGraph(client, args.scope).add_wait(args.owner, result.current_owner, args.resource_id)
+    if isinstance(cycle, CycleFound):
+        ResourceGraph(client, args.scope).remove_wait(args.owner, result.current_owner)
+        print("DEADLOCK:" + "->".join(cycle.cycle))
+        return 3
     print(f"DENIED:{result.current_owner}")
     return 2
 
 
-_SUBCOMMANDS = {"scan", "acquire"}
+def _cmd_release(args: argparse.Namespace) -> int:
+    client = redis.Redis.from_url(os.environ["GITLAB_REDIS_URL"], decode_responses=False)
+    try:
+        LeaseManager(client, args.scope).release(args.resource_id, args.owner)
+    except LeaseNotHeld:
+        print("NOT_HELD")
+        return 2
+    print("RELEASED")
+    return 0
+
+
+_SUBCOMMANDS = {"scan", "acquire", "release"}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -115,10 +132,17 @@ def main(argv: list[str] | None = None) -> int:
     acq_p.add_argument("--timeout", type=float, default=30.0, help="Blocking timeout in seconds")
     acq_p.add_argument("--poll-interval", type=float, default=0.5, help="Poll interval in seconds")
 
+    rel_p = sub.add_parser("release", help="Release a lease")
+    rel_p.add_argument("scope", help="Lease scope")
+    rel_p.add_argument("resource_id", help="Resource to release")
+    rel_p.add_argument("owner", help="Actor releasing the lease")
+
     args = parser.parse_args(raw)
 
     if args.command == "acquire":
         return _cmd_acquire(args)
+    if args.command == "release":
+        return _cmd_release(args)
 
     return _cmd_scan(args)
 

@@ -49,3 +49,22 @@ class TestCliAcquire:
         with patch.dict(os.environ, {"GITLAB_REDIS_URL": url}):
             rc = main(["--check", "--scope", "test-cli"])
         assert rc == 0
+
+
+class TestCliRelease:
+    def test_release_and_not_held(self, fake_redis_server):
+        host, port = fake_redis_server.server_address
+        url = f"redis://{host}:{port}/0"
+        with patch.dict(os.environ, {"GITLAB_REDIS_URL": url}):
+            assert main(["acquire", "test-rel", "r1", "o1", "30"]) == 0
+            assert main(["release", "test-rel", "r1", "o1"]) == 0
+            assert main(["release", "test-rel", "r1", "o1"]) == 2
+
+    def test_acquire_denied_reports_cycle(self, fake_redis_server):
+        host, port = fake_redis_server.server_address
+        url = f"redis://{host}:{port}/0"
+        with patch.dict(os.environ, {"GITLAB_REDIS_URL": url}):
+            assert main(["acquire", "test-cyc", "a", "p", "300"]) == 0
+            assert main(["acquire", "test-cyc", "b", "q", "300"]) == 0
+            assert main(["acquire", "test-cyc", "b", "p", "30"]) == 2
+            assert main(["acquire", "test-cyc", "a", "q", "30"]) == 3
