@@ -4,6 +4,8 @@ All notable changes to aethon-deadlock will be documented in this file.
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-14
+
 ### Added
 
 - `aethon-deadlock` entry point; `release` subcommand; `acquire` reports `DEADLOCK:<cycle>` (exit 3).
