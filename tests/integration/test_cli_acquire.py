@@ -47,7 +47,7 @@ class TestCliAcquire:
         host, port = fake_redis_server.server_address
         url = f"redis://{host}:{port}/0"
         with patch.dict(os.environ, {"GITLAB_REDIS_URL": url}):
-            rc = main(["--check", "--scope", "test-cli"])
+            rc = main(["--check", "--scope", "test-cli", "--liveness-pattern", "none"])
         assert rc == 0
 
 

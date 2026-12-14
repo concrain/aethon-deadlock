@@ -116,12 +116,8 @@ def main(argv: list[str] | None = None) -> int:
 
     scan_p = sub.add_parser("scan", help="Scan and release orphaned workflow leases")
     scan_p.add_argument("--check", action="store_true", help="Report orphans without releasing")
-    scan_p.add_argument("--scope", default="wf:plan", help="Lease scope to scan (default: wf:plan)")
-    scan_p.add_argument(
-        "--liveness-pattern",
-        default="wf:plan:{owner}:_meta",
-        help="Redis key pattern for liveness check",
-    )
+    scan_p.add_argument("--scope", required=True, help="Lease scope to scan")
+    scan_p.add_argument("--liveness-pattern", required=True, help="Redis key pattern with {owner} whose existence proves the owner alive; none to skip")
 
     acq_p = sub.add_parser("acquire", help="Acquire a lease")
     acq_p.add_argument("scope", help="Lease scope (e.g. drift-check)")

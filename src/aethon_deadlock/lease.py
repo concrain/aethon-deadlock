@@ -44,6 +44,10 @@ class LeaseManager:
         self._record_hold_sha = cast(str, self._client.script_load(_RECORD_HOLD_LUA))
         self._release_hold_sha = cast(str, self._client.script_load(_RELEASE_HOLD_LUA))
 
+    def _now_iso(self) -> str:
+        sec, _usec = self._client.time()
+        return datetime.fromtimestamp(int(sec), timezone.utc).isoformat()
+
     def acquire(self, resource_id: str, owner: str, ttl_seconds: int) -> LeaseResult:
         key = _lease_key(self._scope, resource_id)
         result = cast(list[Any], self._client.evalsha(
@@ -62,7 +66,7 @@ class LeaseManager:
                 resource_id=resource_id,
                 owner=owner,
                 ttl_seconds=ttl_seconds,
-                acquired_at=datetime.now(timezone.utc).isoformat(),
+                acquired_at=self._now_iso(),
                 fence_token=fence_token,
             )
         return LeaseDenied(
@@ -140,6 +144,10 @@ class AsyncLeaseManager:
         self._record_hold_sha = cast(str, await self._client.script_load(_RECORD_HOLD_LUA))
         self._release_hold_sha = cast(str, await self._client.script_load(_RELEASE_HOLD_LUA))
 
+    async def _now_iso(self) -> str:
+        sec, _usec = await self._client.time()
+        return datetime.fromtimestamp(int(sec), timezone.utc).isoformat()
+
     async def acquire(self, resource_id: str, owner: str, ttl_seconds: int) -> LeaseResult:
         await self._ensure_scripts()
         assert self._acquire_sha is not None
@@ -162,7 +170,7 @@ class AsyncLeaseManager:
                 resource_id=resource_id,
                 owner=owner,
                 ttl_seconds=ttl_seconds,
-                acquired_at=datetime.now(timezone.utc).isoformat(),
+                acquired_at=await self._now_iso(),
                 fence_token=fence_token,
             )
         return LeaseDenied(

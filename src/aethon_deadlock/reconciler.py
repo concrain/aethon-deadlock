@@ -9,7 +9,7 @@ import redis as _redis
 
 from aethon.heartbeat import HeartbeatLoop
 
-from .lease import LeaseManager
+from .lease import LeaseManager, _lease_key
 from .exceptions import LeaseNotHeld
 
 
@@ -20,8 +20,8 @@ class LeaseScanner:
         self._client = client
 
     def scan(self, scope: str) -> list[dict[str, Any]]:
-        pattern = f"lease:{{{scope}}}:*"
-        prefix = f"lease:{{{scope}}}:"
+        pattern = _lease_key(scope, "*")
+        prefix = _lease_key(scope, "")
         items: list[dict[str, Any]] = []
         for key in self._client.scan_iter(match=pattern):
             key_str = key.decode() if isinstance(key, bytes) else key

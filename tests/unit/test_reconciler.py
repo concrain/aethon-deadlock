@@ -165,7 +165,7 @@ class TestCLI:
         mock_from_url.return_value = client
         client.scan_iter.return_value = []
 
-        result = main(["--check", "--scope", "wf:plan"])
+        result = main(["--check", "--scope", "test", "--liveness-pattern", "test:{owner}:_meta"])
         assert result == 0
 
     @patch.dict("os.environ", {"GITLAB_REDIS_URL": "redis://localhost:6379/0"})
@@ -173,12 +173,12 @@ class TestCLI:
     def test_check_mode_orphans(self, mock_from_url):
         client = MagicMock()
         mock_from_url.return_value = client
-        client.scan_iter.return_value = [b"lease:{wf:plan}:stale-res"]
+        client.scan_iter.return_value = [b"lease:{test}:stale-res"]
         client.get.return_value = b"dead-owner"
         client.ttl.return_value = 100
         client.exists.return_value = 0
 
-        result = main(["--check", "--scope", "wf:plan"])
+        result = main(["--check", "--scope", "test", "--liveness-pattern", "test:{owner}:_meta"])
         assert result == 2
 
     @patch.dict("os.environ", {"GITLAB_REDIS_URL": "redis://localhost:6379/0"})
@@ -189,10 +189,10 @@ class TestCLI:
         client.scan_iter.return_value = []
         client.script_load.return_value = "sha-fake"
 
-        result = main(["--scope", "wf:plan"])
+        result = main(["--scope", "test", "--liveness-pattern", "test:{owner}:_meta"])
         assert result == 0
 
     @patch.dict("os.environ", {}, clear=True)
     def test_redis_unreachable(self):
         with pytest.raises(KeyError, match="GITLAB_REDIS_URL"):
-            main(["--check"])
+            main(["--check", "--scope", "test", "--liveness-pattern", "none"])

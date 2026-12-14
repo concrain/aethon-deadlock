@@ -109,21 +109,21 @@ from aethon_deadlock import LeaseManager
 
 client = redis.Redis.from_url(os.environ["GITLAB_REDIS_URL"])
 scanner = LeaseScanner(client)
-lease_mgr = LeaseManager(client, "wf:plan")
+lease_mgr = LeaseManager(client, "<scope>")
 
 reconciler = WorkflowLeaseReconciler(
     scanner=scanner,
     lease_manager=lease_mgr,
     client=client,
-    scope="wf:plan",
-    liveness_pattern="wf:plan:{owner}:_meta",
+    scope="<scope>",
+    liveness_pattern="<key pattern with {owner}>",
 )
 result = reconciler.run_once_sync()
 ```
 
-CLI: `pixi run -e dev python -m aethon_deadlock --check --scope wf:plan`
+CLI: `pixi run -e dev python -m aethon_deadlock --check --scope <scope> --liveness-pattern <pattern|none>`
 
-Shell bridge: `brain/scripts/lease-scan.sh --check --scope wf:plan`
+Shell bridge: `brain/state/lease-scan.sh --check` (scope and liveness pattern from the brain key registry)
 
 ## How it works
 

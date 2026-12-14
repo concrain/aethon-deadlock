@@ -4,6 +4,10 @@ All notable changes to aethon-deadlock will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- `scan` takes `--scope` and `--liveness-pattern` explicitly (no brain defaults); `acquired_at` is Redis server time; the lease key shape lives in `lease.py` alone.
+
 ## [0.2.0] — 2026-12-14
 
 ### Added
