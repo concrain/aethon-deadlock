@@ -4,6 +4,11 @@ All notable changes to aethon-deadlock will be documented in this file.
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-15
+
+phase 5: the holds hash is the lease list; no scan
+
+
 ## [0.3.0] — 2026-12-14
 
 ### Changed
