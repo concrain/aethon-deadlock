@@ -9,24 +9,27 @@ import redis as _redis
 
 from aethon.heartbeat import HeartbeatLoop
 
-from .lease import LeaseManager, _lease_key
+from .lease import LeaseManager, _holds_key, _lease_key
 from .exceptions import LeaseNotHeld
 
 
 class LeaseScanner:
-    """Scan Redis for lease keys and return their owner metadata."""
+    """The held leases of a scope, from the holds hash, with their owner metadata."""
 
     def __init__(self, client: _redis.Redis) -> None:
         self._client = client
 
     def scan(self, scope: str) -> list[dict[str, Any]]:
-        pattern = _lease_key(scope, "*")
         prefix = _lease_key(scope, "")
         items: list[dict[str, Any]] = []
-        for key in self._client.scan_iter(match=pattern):
-            key_str = key.decode() if isinstance(key, bytes) else key
-            if key_str.endswith(":fence"):
+        holds = self._client.hgetall(_holds_key(scope))
+        seen: set[str] = set()
+        for lease_key in holds.values():
+            key_str = lease_key.decode() if isinstance(lease_key, bytes) else str(lease_key)
+            if key_str in seen or key_str.endswith(":fence"):
                 continue
+            seen.add(key_str)
+            key = key_str
             resource = key_str[len(prefix):]
             owner_raw = self._client.get(key)
             if owner_raw is None:
