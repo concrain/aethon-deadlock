@@ -79,7 +79,6 @@ class LeaseManager:
     ) -> LeaseAcquired:
         """Poll until lease acquired or timeout. Returns LeaseAcquired with fence_token."""
         deadline = time.monotonic() + timeout_seconds
-        last_holder = ""
         while True:
             result = self.acquire(resource_id, owner, ttl_seconds)
             if isinstance(result, LeaseAcquired):
@@ -182,7 +181,6 @@ class AsyncLeaseManager:
         """Poll until lease acquired or timeout. Returns LeaseAcquired with fence_token."""
         import asyncio
         deadline = time.monotonic() + timeout_seconds
-        last_holder = ""
         while True:
             result = await self.acquire(resource_id, owner, ttl_seconds)
             if isinstance(result, LeaseAcquired):
