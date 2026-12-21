@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aethon-deadlock"
-version = "0.4.0"
+version = "0.4.1"
 description = "Deadlock prevention and detection primitives — one per Coffman condition"
 requires-python = "==3.13.*"
 dependencies = [

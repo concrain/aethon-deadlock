@@ -4,6 +4,11 @@ All notable changes to aethon-deadlock will be documented in this file.
 
 ## [Unreleased]
 
+## [0.4.1] — 2026-12-21
+
+system-refactor: the keys in the session context, one builder each
+
+
 ## [0.4.0] — 2026-12-15
 
 phase 5: the holds hash is the lease list; no scan
