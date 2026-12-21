@@ -46,7 +46,7 @@ class TestRemoveWait:
         mgr.acquire("r1", "actor-1", ttl_seconds=30)
         graph.add_wait("actor-2", "actor-1", "r1")
         graph.remove_wait("actor-2", "actor-1")
-        assert redis_client.hget("wfg:{test}:edges", "actor-2->actor-1") is None
+        assert redis_client.hget("session:graph:{test}:edges", "actor-2->actor-1") is None
 
 
 class TestReleaseHold:
@@ -57,7 +57,7 @@ class TestReleaseHold:
         graph.add_wait("actor-2", "actor-1", "r1")
         removed = graph.release_hold("actor-1", "r1")
         assert removed == 1
-        assert redis_client.hget("wfg:{test}:holds", "actor-1:r1") is None
+        assert redis_client.hget("session:graph:{test}:holds", "actor-1:r1") is None
 
 
 class TestScopeIsolation:

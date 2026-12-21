@@ -16,7 +16,7 @@ class TestFencedWriter:
 
         writer = FencedWriter(redis_client)
         ok = writer.write(
-            lease_key="lease:{test}:r1",
+            lease_key="session:lease:{test}:r1",
             target_key="data:r1",
             fence_token=result.fence_token,
             fields={"status": "active", "owner": "actor-1"},
@@ -37,7 +37,7 @@ class TestFencedWriter:
         writer = FencedWriter(redis_client)
         with pytest.raises(StaleFenceError) as exc_info:
             writer.write(
-                lease_key="lease:{test}:r1",
+                lease_key="session:lease:{test}:r1",
                 target_key="data:r1",
                 fence_token=stale_token,
                 fields={"status": "zombie-write"},
@@ -52,14 +52,14 @@ class TestFencedWriter:
         assert isinstance(r1, LeaseAcquired)
         old_token = r1.fence_token
 
-        redis_client.delete("lease:{test}:r1")
+        redis_client.delete("session:lease:{test}:r1")
         r2 = mgr.acquire("r1", "actor-2", ttl_seconds=30)
         assert isinstance(r2, LeaseAcquired)
 
         writer = FencedWriter(redis_client)
         with pytest.raises(StaleFenceError):
             writer.write(
-                lease_key="lease:{test}:r1",
+                lease_key="session:lease:{test}:r1",
                 target_key="data:r1",
                 fence_token=old_token,
                 fields={"status": "zombie"},
@@ -77,14 +77,14 @@ class TestFencedWriter:
 
         writer = FencedWriter(redis_client)
         writer.write(
-            lease_key="lease:{test}:r1",
+            lease_key="session:lease:{test}:r1",
             target_key="data:r1",
             fence_token=r2.fence_token,
             fields={"status": "valid"},
         )
         with pytest.raises(StaleFenceError):
             writer.write(
-                lease_key="lease:{test}:r1",
+                lease_key="session:lease:{test}:r1",
                 target_key="data:r1",
                 fence_token=r1.fence_token,
                 fields={"status": "overwritten"},
@@ -106,6 +106,6 @@ class TestFencedWriter:
         assert isinstance(r1, LeaseAcquired)
         assert r1.fence_token > 1
 
-        fence_key = "lease:{test}:r1:fence"
+        fence_key = "session:lease:{test}:r1:fence"
         ttl = redis_client.ttl(fence_key)
         assert ttl == -1, f"fence key has TTL={ttl}; must be persistent (no EXPIRE)"

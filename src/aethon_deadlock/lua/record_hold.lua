@@ -1,8 +1,8 @@
 -- Record that an actor holds a resource (for lease liveness validation in DFS).
--- KEYS[1] = wfg:{scope}:holds  (hash: "holder:resource_id" => lease_key)
+-- KEYS[1] = session:graph:{scope}:holds  (hash: "holder:resource_id" => lease_key)
 -- ARGV[1] = holder actor id
 -- ARGV[2] = resource_id
--- ARGV[3] = lease_key (e.g. lease:{scope}:{resource_id})
+-- ARGV[3] = lease_key (e.g. session:lease:{scope}:{resource_id})
 --
 -- Returns: 1
 

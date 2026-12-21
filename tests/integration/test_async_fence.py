@@ -58,7 +58,7 @@ class TestAsyncFencedWriter:
 
         writer = AsyncFencedWriter(async_redis)
         ok = await writer.write(
-            lease_key="lease:{test}:r1",
+            lease_key="session:lease:{test}:r1",
             target_key="data:r1",
             fence_token=result.fence_token,
             fields={"status": "active"},
@@ -77,7 +77,7 @@ class TestAsyncFencedWriter:
         writer = AsyncFencedWriter(async_redis)
         with pytest.raises(StaleFenceError):
             await writer.write(
-                lease_key="lease:{test}:r1",
+                lease_key="session:lease:{test}:r1",
                 target_key="data:r1",
                 fence_token=r1.fence_token,
                 fields={"status": "zombie"},

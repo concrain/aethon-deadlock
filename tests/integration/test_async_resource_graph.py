@@ -62,7 +62,7 @@ class TestAsyncRemoveWait:
         await mgr.acquire("r1", "actor-1", ttl_seconds=30)
         await graph.add_wait("actor-2", "actor-1", "r1")
         await graph.remove_wait("actor-2", "actor-1")
-        val = await async_redis.hget("wfg:{test}:edges", "actor-2->actor-1")
+        val = await async_redis.hget("session:graph:{test}:edges", "actor-2->actor-1")
         assert val is None
 
 

@@ -53,7 +53,7 @@ class TestAcquiringContextManager:
         det.acquire("r1", "actor-1", ttl_seconds=30)
         with det.acquiring("r1", "actor-2", ttl_seconds=30) as result:
             assert isinstance(result, LeaseDenied)
-        edge = redis_client.hget("wfg:{test}:edges", "actor-2->actor-1")
+        edge = redis_client.hget("session:graph:{test}:edges", "actor-2->actor-1")
         assert edge is None
 
     def test_acquiring_success_no_edge(self, redis_client):

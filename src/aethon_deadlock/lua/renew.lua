@@ -1,5 +1,5 @@
 -- Atomic lease renewal: only the holder can extend TTL.
--- KEYS[1] = lease key (e.g. lease:{scope}:{resource_id})
+-- KEYS[1] = lease key (e.g. session:lease:{scope}:{resource_id})
 -- ARGV[1] = owner identifier
 -- ARGV[2] = new TTL in seconds
 --

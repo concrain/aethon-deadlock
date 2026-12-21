@@ -1,8 +1,9 @@
 """aethon-deadlock — deadlock prevention and detection primitives."""
 
+from .detector import AsyncDeadlockDetector, DeadlockDetector, Strategy
 from .exceptions import (
-    AcquisitionOrderViolation,
     AcquireTimeout,
+    AcquisitionOrderViolation,
     DeadlockDetected,
     DeadlockError,
     LeaseError,
@@ -10,7 +11,6 @@ from .exceptions import (
     LeaseNotHeld,
     StaleFenceError,
 )
-from .detector import AsyncDeadlockDetector, DeadlockDetector, Strategy
 from .fenced_writer import AsyncFencedWriter, FencedWriter
 from .lease import AsyncLeaseManager, LeaseManager
 from .resource_graph import AsyncResourceGraph, ResourceGraph
@@ -32,8 +32,8 @@ from .scoped_gate import ScopedGate
 __version__ = "0.1.0"
 
 __all__ = [
-    "AcquisitionOrderViolation",
     "AcquireTimeout",
+    "AcquisitionOrderViolation",
     "AsyncDeadlockDetector",
     "AsyncFencedWriter",
     "AsyncLeaseManager",

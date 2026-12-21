@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import enum
+from collections.abc import Generator
 from contextlib import contextmanager
-from typing import Generator
 
 import redis
 import redis.asyncio as aioredis
@@ -63,7 +63,7 @@ class DeadlockDetector:
     @contextmanager
     def acquiring(
         self, resource_id: str, owner: str, ttl_seconds: int
-    ) -> Generator[LeaseResult, None, None]:
+    ) -> Generator[LeaseResult]:
         _edge_added = False
         result = self._lease.acquire(resource_id, owner, ttl_seconds)
         try:

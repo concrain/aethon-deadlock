@@ -1,6 +1,6 @@
 -- Remove a hold record and any wait edges involving this actor+resource.
--- KEYS[1] = wfg:{scope}:edges  (hash: "waiter->holder" => "resource_id")
--- KEYS[2] = wfg:{scope}:holds  (hash: "holder:resource_id" => lease_key)
+-- KEYS[1] = session:graph:{scope}:edges  (hash: "waiter->holder" => "resource_id")
+-- KEYS[2] = session:graph:{scope}:holds  (hash: "holder:resource_id" => lease_key)
 -- ARGV[1] = holder actor id
 -- ARGV[2] = resource_id
 --

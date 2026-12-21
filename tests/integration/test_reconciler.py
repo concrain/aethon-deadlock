@@ -39,7 +39,7 @@ class TestWorkflowLeaseReconciler:
 
         assert result.items_checked == 1
         assert result.actions_taken == 1
-        assert redis_client.get(b"lease:{wf:plan}:stale-init") is None
+        assert redis_client.get(b"session:lease:{wf:plan}:stale-init") is None
 
     def test_skips_live_lease(self, redis_client):
         mgr = LeaseManager(redis_client, scope="wf:plan")
@@ -59,7 +59,7 @@ class TestWorkflowLeaseReconciler:
 
         assert result.items_checked == 1
         assert result.actions_taken == 0
-        assert redis_client.get(b"lease:{wf:plan}:active-init") is not None
+        assert redis_client.get(b"session:lease:{wf:plan}:active-init") is not None
 
     def test_mixed_live_and_orphaned(self, redis_client):
         mgr = LeaseManager(redis_client, scope="wf:plan")
@@ -80,5 +80,5 @@ class TestWorkflowLeaseReconciler:
 
         assert result.items_checked == 2
         assert result.actions_taken == 1
-        assert redis_client.get(b"lease:{wf:plan}:init-a") is not None
-        assert redis_client.get(b"lease:{wf:plan}:init-b") is None
+        assert redis_client.get(b"session:lease:{wf:plan}:init-a") is not None
+        assert redis_client.get(b"session:lease:{wf:plan}:init-b") is None

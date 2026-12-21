@@ -3,24 +3,20 @@
 from __future__ import annotations
 
 import json
-from typing import Any, cast
+from typing import cast
 
 import redis
 import redis.asyncio as aioredis
 
 from ._lua import load_script
+from .keys import edges_key as _edges_key
+from .keys import holds_key as _holds_key
 from .results import CycleCheckResult, CycleFound, NoCycle
 
 _ADD_WAIT_CYCLE_LUA = load_script("add_wait_cycle")
 _RELEASE_HOLD_LUA = load_script("release_hold")
 
 
-def _edges_key(scope: str) -> str:
-    return f"wfg:{{{scope}}}:edges"
-
-
-def _holds_key(scope: str) -> str:
-    return f"wfg:{{{scope}}}:holds"
 
 
 def _parse_cycle_result(result: object) -> CycleCheckResult:

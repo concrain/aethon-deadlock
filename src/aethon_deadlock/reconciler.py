@@ -6,11 +6,10 @@ import sys
 from typing import Any
 
 import redis as _redis
-
 from aethon.heartbeat import HeartbeatLoop
 
-from .lease import LeaseManager, _holds_key, _lease_key
 from .exceptions import LeaseNotHeld
+from .lease import LeaseManager, _holds_key, _lease_key
 
 
 class LeaseScanner:

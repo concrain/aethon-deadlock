@@ -6,15 +6,15 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from aethon_deadlock.reconciler import LeaseScanner, WorkflowLeaseReconciler
-from aethon_deadlock.exceptions import LeaseNotHeld
 from aethon_deadlock.__main__ import main
+from aethon_deadlock.exceptions import LeaseNotHeld
+from aethon_deadlock.reconciler import LeaseScanner, WorkflowLeaseReconciler
 
 
 class TestLeaseScanner:
     def test_scan_returns_owner_from_value(self):
         client = MagicMock()
-        client.hgetall.return_value = {b"run-abc123:my-resource": b"lease:{wf:plan}:my-resource"}
+        client.hgetall.return_value = {b"run-abc123:my-resource": b"session:lease:{wf:plan}:my-resource"}
         client.get.return_value = b"run-abc123"
         client.ttl.return_value = 3600
 
@@ -26,7 +26,7 @@ class TestLeaseScanner:
         assert items[0]["resource"] == "my-resource"
         assert items[0]["scope"] == "wf:plan"
         assert items[0]["ttl"] == 3600
-        client.hgetall.assert_called_once_with("wfg:{wf:plan}:holds")
+        client.hgetall.assert_called_once_with("session:graph:{wf:plan}:holds")
 
     def test_scan_empty_scope(self):
         client = MagicMock()
@@ -40,8 +40,8 @@ class TestLeaseScanner:
     def test_scan_multiple_leases(self):
         client = MagicMock()
         client.hgetall.return_value = {
-            b"owner-1:res-a": b"lease:{wf:plan}:res-a",
-            b"owner-2:res-b": b"lease:{wf:plan}:res-b",
+            b"owner-1:res-a": b"session:lease:{wf:plan}:res-a",
+            b"owner-2:res-b": b"session:lease:{wf:plan}:res-b",
         }
         client.get.side_effect = [b"owner-1", b"owner-2"]
         client.ttl.side_effect = [100, 200]
@@ -55,7 +55,7 @@ class TestLeaseScanner:
 
     def test_scan_malformed_value(self, capsys):
         client = MagicMock()
-        client.hgetall.return_value = {b"x:bad-key": b"lease:{wf:plan}:bad-key"}
+        client.hgetall.return_value = {b"x:bad-key": b"session:lease:{wf:plan}:bad-key"}
         client.get.return_value = None
 
         scanner = LeaseScanner(client)
@@ -71,7 +71,7 @@ class TestLeaseScanner:
         scanner = LeaseScanner(client)
         scanner.scan("wf:plan")
 
-        client.hgetall.assert_called_once_with("wfg:{wf:plan}:holds")
+        client.hgetall.assert_called_once_with("session:graph:{wf:plan}:holds")
 
 
 class TestWorkflowLeaseReconciler:
@@ -173,7 +173,7 @@ class TestCLI:
     def test_check_mode_orphans(self, mock_from_url):
         client = MagicMock()
         mock_from_url.return_value = client
-        client.hgetall.return_value = {b"dead:stale-res": b"lease:{test}:stale-res"}
+        client.hgetall.return_value = {b"dead:stale-res": b"session:lease:{test}:stale-res"}
         client.get.return_value = b"dead-owner"
         client.ttl.return_value = 100
         client.exists.return_value = 0

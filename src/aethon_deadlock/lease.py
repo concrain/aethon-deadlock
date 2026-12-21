@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, cast
 
 import redis
@@ -11,6 +11,9 @@ import redis.asyncio as aioredis
 
 from ._lua import load_script
 from .exceptions import AcquireTimeout, LeaseExpired, LeaseNotHeld
+from .keys import edges_key as _edges_key
+from .keys import holds_key as _holds_key
+from .keys import lease_key as _lease_key
 from .results import LeaseAcquired, LeaseDenied, LeaseReleased, LeaseRenewed, LeaseResult
 
 _ACQUIRE_LUA = load_script("acquire")
@@ -20,16 +23,7 @@ _RECORD_HOLD_LUA = load_script("record_hold")
 _RELEASE_HOLD_LUA = load_script("release_hold")
 
 
-def _lease_key(scope: str, resource_id: str) -> str:
-    return f"lease:{{{scope}}}:{resource_id}"
 
-
-def _edges_key(scope: str) -> str:
-    return f"wfg:{{{scope}}}:edges"
-
-
-def _holds_key(scope: str) -> str:
-    return f"wfg:{{{scope}}}:holds"
 
 
 class LeaseManager:
@@ -46,7 +40,7 @@ class LeaseManager:
 
     def _now_iso(self) -> str:
         sec, _usec = self._client.time()
-        return datetime.fromtimestamp(int(sec), timezone.utc).isoformat()
+        return datetime.fromtimestamp(int(sec), UTC).isoformat()
 
     def acquire(self, resource_id: str, owner: str, ttl_seconds: int) -> LeaseResult:
         key = _lease_key(self._scope, resource_id)
@@ -146,7 +140,7 @@ class AsyncLeaseManager:
 
     async def _now_iso(self) -> str:
         sec, _usec = await self._client.time()
-        return datetime.fromtimestamp(int(sec), timezone.utc).isoformat()
+        return datetime.fromtimestamp(int(sec), UTC).isoformat()
 
     async def acquire(self, resource_id: str, owner: str, ttl_seconds: int) -> LeaseResult:
         await self._ensure_scripts()

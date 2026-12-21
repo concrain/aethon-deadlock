@@ -46,7 +46,7 @@ class TestFenceTokenGeneration:
         r1 = mgr.acquire("r1", "actor-1", ttl_seconds=1)
         assert isinstance(r1, LeaseAcquired)
         old_token = r1.fence_token
-        redis_client.delete("lease:{test}:r1")
+        redis_client.delete("session:lease:{test}:r1")
         r2 = mgr.acquire("r1", "actor-2", ttl_seconds=30)
         assert isinstance(r2, LeaseAcquired)
         assert r2.fence_token > old_token

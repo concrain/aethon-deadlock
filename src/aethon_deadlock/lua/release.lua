@@ -1,5 +1,5 @@
 -- Atomic lease release: only the holder can release.
--- KEYS[1] = lease key (e.g. lease:{scope}:{resource_id})
+-- KEYS[1] = lease key (e.g. session:lease:{scope}:{resource_id})
 -- ARGV[1] = owner identifier
 --
 -- Returns: 1 on success (released)

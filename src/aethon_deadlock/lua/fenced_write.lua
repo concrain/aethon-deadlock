@@ -1,5 +1,5 @@
 -- Atomic fenced HSET — rejects writes with stale fence tokens.
--- KEYS[1] = lease key (e.g. lease:{scope}:{resource_id})
+-- KEYS[1] = lease key (e.g. session:lease:{scope}:{resource_id})
 -- KEYS[2] = target hash key to write fields into
 -- ARGV[1] = presented fence token
 -- ARGV[2..N] = field/value pairs (even count)

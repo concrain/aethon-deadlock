@@ -35,7 +35,7 @@ class TestAcquire:
     def test_acquire_records_hold(self, redis_client):
         mgr = LeaseManager(redis_client, scope="test")
         mgr.acquire("r1", "actor-1", ttl_seconds=30)
-        hold = redis_client.hget("wfg:{test}:holds", "actor-1:r1")
+        hold = redis_client.hget("session:graph:{test}:holds", "actor-1:r1")
         assert hold is not None
 
 
@@ -51,7 +51,7 @@ class TestRelease:
         mgr = LeaseManager(redis_client, scope="test")
         mgr.acquire("r1", "actor-1", ttl_seconds=30)
         mgr.release("r1", "actor-1")
-        assert redis_client.get("lease:{test}:r1") is None
+        assert redis_client.get("session:lease:{test}:r1") is None
 
     def test_release_by_non_holder_raises(self, redis_client):
         mgr = LeaseManager(redis_client, scope="test")
