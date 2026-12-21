@@ -4,6 +4,11 @@ All notable changes to aethon-deadlock will be documented in this file.
 
 ## [Unreleased]
 
+## [0.4.3] — 2026-12-21
+
+system-refactor: lint clean
+
+
 ## [0.4.2] — 2026-12-21
 
 system-refactor: the dead last_holder gone
