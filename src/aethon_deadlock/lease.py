@@ -84,8 +84,6 @@ class LeaseManager:
             result = self.acquire(resource_id, owner, ttl_seconds)
             if isinstance(result, LeaseAcquired):
                 return result
-            if isinstance(result, LeaseDenied):
-                last_holder = result.current_owner
             if time.monotonic() >= deadline:
                 raise AcquireTimeout(resource_id, owner, timeout_seconds)
             time.sleep(poll_interval)
@@ -189,8 +187,6 @@ class AsyncLeaseManager:
             result = await self.acquire(resource_id, owner, ttl_seconds)
             if isinstance(result, LeaseAcquired):
                 return result
-            if isinstance(result, LeaseDenied):
-                last_holder = result.current_owner
             if time.monotonic() >= deadline:
                 raise AcquireTimeout(resource_id, owner, timeout_seconds)
             await asyncio.sleep(poll_interval)
