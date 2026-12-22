@@ -272,3 +272,7 @@ sequenceDiagram
 - ADR-104: Re-entrant lease acquisition + fencing tokens
 - Drift-check Leg BE: enforces lifecycle invariants (re-entrant acquire, self-loop guard, try/finally pairing)
 - Drift-check Leg BF: enforces adoption patterns (blocking in parallel, fence token usage, no ad-hoc retry)
+
+## License
+
+MIT. See [LICENSE](LICENSE).
