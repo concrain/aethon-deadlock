@@ -18,17 +18,21 @@ Without this package, any system that coordinates multiple actors over shared Re
 
 ## Install
 
+This package is part of the aethon sidecar family. Clone it beside the other packages with the one-command bootstrap in the [aethon-chassis README](https://github.com/concrain/aethon-chassis#workspace-layout), then add it to your `pixi.toml` as a path dependency:
+
 ```toml
-# pixi.toml
 [pypi-dependencies]
 aethon-deadlock = { path = "../deadlock", editable = true }
 ```
 
-Or via chassis:
+Or take it through the chassis, which re-exports every sidecar from one install:
 
-```python
-from aethon_chassis import DeadlockDetector, Strategy
+```toml
+[pypi-dependencies]
+aethon-chassis = { path = "../chassis", editable = true }
 ```
+
+Source: https://github.com/concrain/aethon-deadlock
 
 ## Usage
 
